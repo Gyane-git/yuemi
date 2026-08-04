@@ -1,0 +1,433 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+   url      = env("DATABASE_URL")
+}
+
+enum AddressType {
+  HOME
+  OFFICE
+  OTHERS
+}
+
+model User {
+  id                BigInt   @id @default(autoincrement())
+  userId            String   @unique
+  fullName          String   @map("full_name")
+  email             String   @unique
+  phone             String?  @unique
+  gender            String?
+  isPhoneVerified   Boolean  @default(false) @map("is_phone_verified")
+  isEmailVerified   Boolean  @default(false) @map("is_email_verified")
+  emailVerifiedAt   DateTime?
+  status            Boolean  @default(false)
+  orderCount        Int      @default(0)
+  loginMedium       String?
+  socialId          String?
+  password          String
+  rememberToken     String?
+  profilePhotoPath  String?
+  createdAt         DateTime?   @default(now())
+  updatedAt         DateTime?
+
+  addresses         CustomerAddress[]
+  orders            Order[]
+  returnRequests    ReturnRequest[]
+  cart              Cart?
+  wishlist          Wishlist[]
+  reviews           ProductReview[]
+
+  @@map("users")
+}
+
+model Admin {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String  @unique
+  address   String?
+  phone     String?
+  country   String?
+  accountType String?
+  roleId    BigInt
+  password  String
+  profilePhotoPath String?
+  createdAt DateTime?   @default(now())
+  updatedAt DateTime?
+
+  role      AdminRole @relation(fields: [roleId], references: [id])
+
+  @@map("admins")
+}
+
+model AdminRole {
+  id        BigInt   @id @default(autoincrement())
+  name      String
+  modules   String?
+  status    Boolean @default(true)
+  createdAt DateTime?   @default(now())
+  updatedAt DateTime?
+
+  admins    Admin[]
+
+  @@map("admin_roles")
+}
+
+
+model Province {
+  id        BigInt   @id @default(autoincrement())
+  name      String   @map("province_name")
+  createdAt DateTime?   @default(now())
+  updatedAt DateTime?
+
+  cities    ShippingCity[]
+  addresses CustomerAddress[]
+
+  @@map("provinces")
+}
+
+model ShippingCity {
+  id            BigInt   @id @default(autoincrement())
+  provinceId    BigInt
+  city          String
+  shippingCost  Decimal  @default(0)
+  applyShipping Boolean  @default(true)
+  remarks       String?
+  createdAt     DateTime?   @default(now())
+  updatedAt     DateTime?
+
+  province      Province @relation(fields: [provinceId], references: [id])
+  zones         AddressZone[]
+  addresses CustomerAddress[]
+
+  @@map("set_shipping")
+}
+
+model AddressZone {
+  id        BigInt   @id @default(autoincrement())
+  cityId    BigInt
+  zoneName  String   @map("zone_name")
+  createdAt DateTime?   @default(now())
+  updatedAt DateTime?
+
+  city      ShippingCity @relation(fields: [cityId], references: [id])
+  addresses CustomerAddress[]
+
+  @@map("address_zone")
+}
+
+model CustomerAddress {
+  id              BigInt   @id @default(autoincrement())
+  customerId      BigInt   @map("customer_id")
+  fullName        String   @map("full_name")
+  phone           String
+  provinceId      BigInt   @map("province_id")
+  cityId          BigInt   @map("city_id")
+  zoneId          BigInt   @map("zone_id")
+  address         String
+  landmark        String?
+  addressType     AddressType? @default(HOME)
+  defaultShipping Boolean @default(false)
+  defaultBilling  Boolean @default(false)
+  createdAt       DateTime?   @default(now())
+  updatedAt       DateTime?
+
+  /// Relations
+  user            User          @relation(fields: [customerId], references: [id])
+  province        Province      @relation(fields: [provinceId], references: [id])
+  city            ShippingCity  @relation(fields: [cityId], references: [id])
+  zone            AddressZone   @relation(fields: [zoneId], references: [id])
+
+  @@map("customer_address_book")
+}
+
+
+model Brand {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique @map("brand_name")
+  image     String?
+  top       Int      @default(0)
+  status    Int
+  createdAt DateTime?   @default(now())
+  updatedAt DateTime?
+
+  products  Product[]
+
+  @@map("brands")
+}
+
+model Category {
+  id        BigInt   @id @default(autoincrement())
+  category      String    @unique @map("category_name")
+  title String?
+  description String?
+  parentId  BigInt?
+  image     String?
+  top       Int      @default(0)
+  status    Int 
+  createdAt DateTime? @default(now())
+  updatedAt DateTime?
+
+  products  Product[]
+
+  @@map("categories")
+}
+
+model Product {
+  id                BigInt   @id @default(autoincrement())
+  productCode       String   @unique @map("product_code")
+  name              String   @map("product_name")
+  slug              String?  @unique
+  description       String?  @map("product_description") @db.LongText
+  specifications    String?  @map("key_specifications") @db.LongText
+  packaging         String?  @db.LongText
+  warranty          String?  @db.LongText
+  categoryId        BigInt?
+  categoryName      String?
+  brandId           Int?
+  brandName             String?
+  deliveryTargetDays  Int? @default(7)
+  actualPrice       Decimal  @default(0) @map("actual_price")
+  sellPrice         Decimal  @default(0) @map("sell_price")
+  discount          Decimal  @default(0)
+  stockQuantity     BigInt   @default(0)
+  availableQuantity BigInt   @default(0)
+  weeklyProduct      Boolean  @default(false)
+  flashSaleProduct  Boolean  @default(false)
+  specialProduct   Boolean  @default(false)
+  todayDeals  Boolean  @default(false)
+  status            Int   @default(1)
+  mainImage         String?
+  productCatalog    String?
+  createdAt         DateTime?   @default(now())
+  updatedAt         DateTime?
+
+  brand             Brand?    @relation(fields: [brandId], references: [id])
+  category          Category? @relation(fields: [categoryId], references: [id])
+  images            ProductImage[]
+  variations        ProductVariation[]
+  reviews           ProductReview[]
+  cartItems         CartItem[]
+  wishlists Wishlist[]
+  orderItems        OrderItem[]
+  returnRequests    ReturnRequest[]
+
+  @@index([categoryId])
+  @@index([brandId])
+  @@index([sellPrice])
+  @@index([status])
+
+  @@map("products")
+}
+
+model ProductImage {
+  id          BigInt   @id @default(autoincrement())
+  mainImage   String?
+  productCode String   @unique
+  imagePath   Json?
+  createdAt   DateTime? @default(now())
+  updatedAt   DateTime?
+
+  product     Product @relation(fields: [productCode], references: [productCode])
+
+  @@map("product_images")
+}
+
+model ProductVariation {
+  id          BigInt   @id @default(autoincrement())
+  productCode String
+  attributes  Json
+  price       Decimal
+  stock       Int
+  sku         String?
+  createdAt   DateTime? @default(now())
+  updatedAt   DateTime?
+
+  product     Product @relation(fields: [productCode], references: [productCode])
+
+  @@map("product_variations")
+}
+
+
+model Cart {
+  id        BigInt   @id @default(autoincrement())
+  customerId BigInt?  @unique
+  subtotal  Decimal  @default(0)
+  tax       Decimal  @default(0)
+  shippingCost Decimal @default(0)
+  status    String?
+  createdAt DateTime?   @default(now())
+  updatedAt DateTime?
+
+  user      User?     @relation(fields: [customerId], references: [id])
+  items     CartItem[]
+
+  @@map("cart")
+}
+
+model CartItem {
+  id          BigInt   @id @default(autoincrement())
+  cartId      BigInt
+  productCode String
+  quantity    BigInt
+  price       Decimal
+  actualPrice Decimal
+  createdAt   DateTime?     @default(now())
+  updatedAt   DateTime?
+
+  cart        Cart    @relation(fields: [cartId], references: [id])
+  product     Product @relation(fields: [productCode], references: [productCode])
+
+  @@map("cart_items")
+}
+
+model Wishlist {
+  id          BigInt   @id @default(autoincrement())
+  customerId  BigInt
+  productCode String
+  createdAt   DateTime?   @default(now())
+  updatedAt   DateTime?
+
+  user        User    @relation(fields: [customerId], references: [id])
+  product     Product @relation(fields: [productCode], references: [productCode])
+
+  @@map("wishlist")
+}
+
+model Order {
+  id            BigInt   @id @default(autoincrement())
+  orderNumber   BigInt   @map("order_id")
+  customerId    BigInt
+  transactionId String?
+  subtotal      Decimal
+  tax           Decimal
+  shippingCost  Decimal
+  discount      Decimal
+  totalAmount   Decimal
+  orderStatus   String   @default("processing")
+  paymentStatus String   @default("unpaid")
+  createdAt     DateTime? @default(now())
+  updatedAt     DateTime?
+
+  user          User      @relation(fields: [customerId], references: [id])
+  items         OrderItem[]
+  payments      OrderPayment[]
+  returnRequests ReturnRequest[]
+
+  @@map("orders")
+}
+
+model OrderItem {
+  id          BigInt   @id @default(autoincrement())
+  orderId     BigInt
+  productCode String
+  quantity    BigInt
+  price       Decimal
+  subtotal    Decimal
+  createdAt   DateTime? @default(now())
+  updatedAt   DateTime?
+
+  order       Order   @relation(fields: [orderId], references: [id])
+  product     Product @relation(fields: [productCode], references: [productCode])
+
+  @@map("order_items")
+}
+
+model OrderPayment {
+  id          BigInt   @id @default(autoincrement())
+  orderId     BigInt
+  paymentMode String?
+  transactionId String?
+  paidAmount  Decimal
+  dueAmount   Decimal
+  status      String?
+  createdAt   DateTime? @default(now())
+  updatedAt   DateTime?
+
+  order       Order @relation(fields: [orderId], references: [id])
+
+  @@map("order_payments")
+}
+
+model ProductReview {
+  id          BigInt   @id @default(autoincrement())
+  customerId  BigInt?
+  productCode String
+  orderId     String
+  name        String
+  email       String
+  review      String   @map("review_detail")
+  rating      Decimal
+  imagePath   String?
+  createdAt   DateTime? @default(now())
+  updatedAt   DateTime?
+
+  user        User?    @relation(fields: [customerId], references: [id])
+  product     Product @relation(fields: [productCode], references: [productCode])
+
+  @@map("product_reviews")
+}
+
+
+model Banner {
+  id          Int      @id @default(autoincrement())
+  title       String?
+  subtitle    String?
+  imageUrl    String
+  position    Int      @default(0)
+  isActive    Boolean  @default(true)
+
+  startAt     DateTime?
+  endAt       DateTime?
+
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+}
+model PopupAds {
+  id          Int      @id @default(autoincrement())
+  title       String?
+  colorCode    String?
+  imageUrl    String?
+  position    Int      @default(0)
+  isActive    Boolean  @default(true)
+
+  startAt     DateTime?
+  endAt       DateTime?
+
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model Inquiry {
+  id          BigInt    @id @default(autoincrement())
+  name        String
+  email       String
+  inquiryType String    @map("inquiry_type")
+  message     String
+  status      String    @default("new")
+  createdAt   DateTime? @default(now())
+  updatedAt   DateTime?
+
+  @@map("inquiries")
+}
+
+model ReturnRequest {
+  id          BigInt    @id @default(autoincrement())
+  orderId     BigInt    @map("order_id")
+  customerId  BigInt    @map("customer_id")
+  productCode String    @map("product_code")
+  quantity    BigInt    @default(1)
+  reason      String
+  status      String    @default("new")
+  createdAt   DateTime? @default(now())
+  updatedAt   DateTime?
+
+  order       Order     @relation(fields: [orderId], references: [id])
+  user        User      @relation(fields: [customerId], references: [id])
+  product     Product   @relation(fields: [productCode], references: [productCode])
+
+  @@map("return_requests")
+}
